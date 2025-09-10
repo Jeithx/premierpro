@@ -6,6 +6,7 @@ using System.Linq;
 using UnityEngine;
 using System.Collections;
 using System.Globalization;
+using UnityEngine.UI;
 
 public class TimelineXMLSerializer : MonoBehaviour
 {
@@ -38,7 +39,6 @@ public class TimelineXMLSerializer : MonoBehaviour
         public float pivotY = 0.5f;
     }
 
-    // ==================== EXPORT ====================
 
     public void ExportToXML(string filePath)
     {
@@ -61,7 +61,7 @@ public class TimelineXMLSerializer : MonoBehaviour
     private XElement CreateProjectElement()
     {
         var project = new XElement("TimelineProject",
-            new XAttribute("version", "3.1"), //this is just for show for now
+            new XAttribute("version", "3.1"),
             new XAttribute("timestamp", DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss")),
             new XAttribute("resolution", $"{Screen.width}x{Screen.height}")
         );
@@ -126,7 +126,6 @@ public class TimelineXMLSerializer : MonoBehaviour
             }
         }
 
-        //var modelControllers = timelineGrid.GetContentManager().GetModelControllers(); //if we witness a bug here, revert to this line
         var modelControllers = timelineGrid.modelControllerList;
         foreach (var controller in modelControllers)
         {
@@ -179,7 +178,7 @@ public class TimelineXMLSerializer : MonoBehaviour
         {
             return trackManager.GetRowIndexOf(bar.parent as RectTransform);
         }
-        return content.GetLayer(); // Fallback
+        return content.GetLayer();
     }
 
     private XElement CreateClipElement(ClipExportData clipData)
@@ -188,7 +187,7 @@ public class TimelineXMLSerializer : MonoBehaviour
         var clip = new XElement("Clip");
 
         clip.Add(new XAttribute("type", clipData.Type));
-        clip.Add(new XAttribute("start", content.getStart().ToString("F3")));
+        clip.Add(new XAttribute("start", content.getStart().ToString("F3", CultureInfo.InvariantCulture)));
         clip.Add(new XAttribute("track", clipData.Track));
 
         switch (clipData.Type)
@@ -200,7 +199,7 @@ public class TimelineXMLSerializer : MonoBehaviour
                 var ic = content as ImageContent;
                 clip.Add(new XAttribute("path", ic.getPath()));
                 float imageDuration = timelineGrid.GetLengthOverride(ic, ic.getLength());
-                clip.Add(new XAttribute("duration", imageDuration.ToString("F3")));
+                clip.Add(new XAttribute("duration", imageDuration.ToString("F3", CultureInfo.InvariantCulture)));
                 break;
             case "Audio":
                 clip.Add(new XAttribute("path", (content as AudioContent).getPath()));
@@ -221,25 +220,23 @@ public class TimelineXMLSerializer : MonoBehaviour
                 break;
         }
 
-        // this now uses window manager to get window data SOMEHOW?!
         var windowData = GetWindowData(content);
         if (windowData != null)
         {
             var windowElement = new XElement("Window",
-                new XAttribute("posX", windowData.posX.ToString("F2")),
-                new XAttribute("posY", windowData.posY.ToString("F2")),
-                new XAttribute("width", windowData.width.ToString("F2")),
-                new XAttribute("height", windowData.height.ToString("F2")),
-                new XAttribute("anchorMinX", windowData.anchorMinX.ToString("F3")),
-                new XAttribute("anchorMinY", windowData.anchorMinY.ToString("F3")),
-                new XAttribute("anchorMaxX", windowData.anchorMaxX.ToString("F3")),
-                new XAttribute("anchorMaxY", windowData.anchorMaxY.ToString("F3")),
-                new XAttribute("pivotX", windowData.pivotX.ToString("F3")),
-                new XAttribute("pivotY", windowData.pivotY.ToString("F3"))
+                new XAttribute("posX", windowData.posX.ToString("F2", CultureInfo.InvariantCulture)),
+                new XAttribute("posY", windowData.posY.ToString("F2", CultureInfo.InvariantCulture)),
+                new XAttribute("width", windowData.width.ToString("F2", CultureInfo.InvariantCulture)),
+                new XAttribute("height", windowData.height.ToString("F2", CultureInfo.InvariantCulture)),
+                new XAttribute("anchorMinX", windowData.anchorMinX.ToString("F3", CultureInfo.InvariantCulture)),
+                new XAttribute("anchorMinY", windowData.anchorMinY.ToString("F3", CultureInfo.InvariantCulture)),
+                new XAttribute("anchorMaxX", windowData.anchorMaxX.ToString("F3", CultureInfo.InvariantCulture)),
+                new XAttribute("anchorMaxY", windowData.anchorMaxY.ToString("F3", CultureInfo.InvariantCulture)),
+                new XAttribute("pivotX", windowData.pivotX.ToString("F3", CultureInfo.InvariantCulture)),
+                new XAttribute("pivotY", windowData.pivotY.ToString("F3", CultureInfo.InvariantCulture))
             );
             clip.Add(windowElement);
         }
-
         return clip;
     }
 
@@ -257,22 +254,20 @@ public class TimelineXMLSerializer : MonoBehaviour
             return new WindowData
             {
                 posX = rootRT.anchoredPosition.x,
-                    posY = rootRT.anchoredPosition.y,
-                    width = rootRT.rect.width,
-                    height = rootRT.rect.height,
-                    anchorMinX = rootRT.anchorMin.x,
-                    anchorMinY = rootRT.anchorMin.y,
-                    anchorMaxX = rootRT.anchorMax.x,
-                    anchorMaxY = rootRT.anchorMax.y,
-                    pivotX = rootRT.pivot.x,
-                    pivotY = rootRT.pivot.y
-                };
-            }
-            return null;
+                posY = rootRT.anchoredPosition.y,
+                width = rootRT.rect.width,
+                height = rootRT.rect.height,
+                anchorMinX = rootRT.anchorMin.x,
+                anchorMinY = rootRT.anchorMin.y,
+                anchorMaxX = rootRT.anchorMax.x,
+                anchorMaxY = rootRT.anchorMax.y,
+                pivotX = rootRT.pivot.x,
+                pivotY = rootRT.pivot.y
+            };
+        }
+        return null;
     }
 
-
-    // ==================== IMPORT ====================
 
     public void ImportFromXML(string filePath)
     {
@@ -307,7 +302,6 @@ public class TimelineXMLSerializer : MonoBehaviour
             Debug.LogError($"Import failed: {e.Message}\n{e.StackTrace}");
         }
     }
-
 
     private IEnumerator ImportAfterClear(XElement root)
     {
@@ -361,22 +355,27 @@ public class TimelineXMLSerializer : MonoBehaviour
             }
         }
 
-        allClipData.Sort((a, b) => a.startTime.CompareTo(b.startTime));
+        allClipData.Sort((a, b) =>
+        {
+            int trackCompare = a.trackId.CompareTo(b.trackId);
+            if (trackCompare != 0) return trackCompare;
+            return a.startTime.CompareTo(b.startTime);
+        });
+
 
         foreach (var (clip, trackId, startTime) in allClipData)
         {
-            yield return StartCoroutine(ImportClipToTrack(clip, trackId));
-            yield return new WaitForSeconds(0.1f);
+            yield return StartCoroutine(ImportClipToTrackFixed(clip, trackId, startTime));
+            yield return new WaitForSeconds(0.05f); // Daha kısa bekleme
         }
+
 
         timelineGrid.FixContentLayers();
     }
 
-
-    private IEnumerator ImportClipToTrack(XElement clipElement, int trackId)
+    private IEnumerator ImportClipToTrackFixed(XElement clipElement, int trackId, float startTime)
     {
         string type = clipElement.Attribute("type")?.Value;
-        float startTime = GetFloatAttribute(clipElement, "start", 0);
 
         Debug.Log($"=== IMPORTING {type} to TRACK {trackId} at time {startTime:F2} ===");
 
@@ -388,16 +387,12 @@ public class TimelineXMLSerializer : MonoBehaviour
                 string videoPath = clipElement.Attribute("path")?.Value;
                 if (!string.IsNullOrEmpty(videoPath) && File.Exists(videoPath))
                 {
-                    Debug.Log($"Adding video: {videoPath} to track {trackId}");
-                    timelineGrid.AddVideoClipToTrack(videoPath, trackId);
-                    yield return new WaitForEndOfFrame();
+                    Debug.Log($"Adding video: {videoPath} to track {trackId} at time {startTime:F2}");
 
-                    var videoControllers = timelineGrid.GetVideoControllers();
-                    if (videoControllers.Count > 0)
-                    {
-                        addedContent = videoControllers[videoControllers.Count - 1].getvc();
-                        Debug.Log($"Video added. Total videos: {videoControllers.Count}");
-                    }
+
+                    addedContent = AddVideoClipWithStartTime(videoPath, trackId, startTime);
+
+                    yield return new WaitForEndOfFrame();
                 }
                 else
                 {
@@ -412,16 +407,12 @@ public class TimelineXMLSerializer : MonoBehaviour
 
                 if (!string.IsNullOrEmpty(imagePath) && File.Exists(imagePath))
                 {
-                    Debug.Log($"Adding image: {imagePath} to track {trackId} with duration {imageDuration:F2}");
-                    timelineGrid.AddImageToTrack(imagePath, trackId);
-                    yield return new WaitForEndOfFrame();
-                    timelineGrid.SetLastImageDuration(imageDuration);
+                    Debug.Log($"Adding image: {imagePath} to track {trackId} at time {startTime:F2} with duration {imageDuration:F2}");
 
-                    var imageControllers = timelineGrid.GetImageControllers();
-                    if (imageControllers.Count > 0)
-                    {
-                        addedContent = imageControllers[imageControllers.Count - 1].getic();
-                    }
+
+                    addedContent = AddImageWithStartTimeAndDuration(imagePath, trackId, startTime, imageDuration);
+
+                    yield return new WaitForEndOfFrame();
                 }
                 else
                 {
@@ -434,15 +425,12 @@ public class TimelineXMLSerializer : MonoBehaviour
                 string audioPath = clipElement.Attribute("path")?.Value;
                 if (!string.IsNullOrEmpty(audioPath) && File.Exists(audioPath))
                 {
-                    Debug.Log($"Adding audio: {audioPath} to track {trackId}");
-                    timelineGrid.AddAudioToTrack(audioPath, trackId);
-                    yield return new WaitForEndOfFrame();
+                    Debug.Log($"Adding audio: {audioPath} to track {trackId} at time {startTime:F2}");
 
-                    var audioControllers = timelineGrid.GetAudioControllers();
-                    if (audioControllers.Count > 0)
-                    {
-                        addedContent = audioControllers[audioControllers.Count - 1].getac();
-                    }
+
+                    addedContent = AddAudioWithStartTime(audioPath, trackId, startTime);
+
+                    yield return new WaitForEndOfFrame();
                 }
                 else
                 {
@@ -454,25 +442,19 @@ public class TimelineXMLSerializer : MonoBehaviour
             case "Model":
                 string prefabName = clipElement.Attribute("prefabName")?.Value;
                 string animationName = clipElement.Attribute("animation")?.Value;
+
                 if (!string.IsNullOrEmpty(prefabName))
                 {
                     GameObject prefab = GetModelPrefab(prefabName);
                     if (prefab != null)
                     {
                         float modelDuration = GetAnimationDuration(prefab, animationName);
-                        Debug.Log($"Adding model: {prefabName} to track {trackId} with duration {modelDuration:F2}");
-                        timelineGrid.AddModelToTrack(prefab, trackId, modelDuration);
-                        yield return new WaitForEndOfFrame();
+                        Debug.Log($"Adding model: {prefabName} to track {trackId} at time {startTime:F2} with duration {modelDuration:F2}");
 
-                        if (timelineGrid.modelControllerList.Count > 0)
-                        {
-                            addedContent = timelineGrid.modelControllerList[timelineGrid.modelControllerList.Count - 1].getmc();
-                            Debug.Log($"Model added. Total models: {timelineGrid.modelControllerList.Count}");
-                            if (!string.IsNullOrEmpty(animationName))
-                            {
-                                SetLastModelAnimation(animationName);
-                            }
-                        }
+
+                        addedContent = AddModelWithStartTime(prefab, trackId, startTime, modelDuration, animationName);
+
+                        yield return new WaitForEndOfFrame();
                     }
                     else
                     {
@@ -483,37 +465,20 @@ public class TimelineXMLSerializer : MonoBehaviour
                 break;
         }
 
-        yield return new WaitForEndOfFrame();
 
         if (addedContent != null)
         {
-            Debug.Log($"BEFORE positioning: Content layer = {addedContent.GetLayer()}");
-
-            // Start time'ı ayarla
-            timelineGrid.SetContentStartTime(addedContent, startTime);
-            yield return new WaitForEndOfFrame();
-
-            // Content'in hangi track'te olduğunu kontrol et
-            int currentTrack = timelineGrid.RowIndexFor(addedContent);
-            Debug.Log($"Content currently on track: {currentTrack}, should be on: {trackId}");
-
-            // Eğer yanlış track'teyse, doğru track'e taşı
-            if (currentTrack != trackId)
-            {
-                Debug.Log($"MOVING content from track {currentTrack} to track {trackId}");
-                timelineGrid.MoveContentToTrack(addedContent, trackId);
-                yield return new WaitForEndOfFrame();
-
-                // Taşındıktan sonra tekrar kontrol et
-                int finalTrack = timelineGrid.RowIndexFor(addedContent);
-                Debug.Log($"AFTER MOVE: Content now on track: {finalTrack}");
-            }
-
             var windowElement = clipElement.Element("Window");
             if (windowElement != null)
             {
-                ApplyWindowData(addedContent, windowElement);
+               
+                StartCoroutine(ApplyWindowDataWhenReady(addedContent, windowElement));
             }
+
+
+            addedContent.SetLayer(trackId);
+
+            Debug.Log($"Content successfully added to track {trackId} at time {startTime:F2}");
         }
         else
         {
@@ -521,12 +486,233 @@ public class TimelineXMLSerializer : MonoBehaviour
         }
     }
 
+
+
+    private VideoContent AddVideoClipWithStartTime(string path, int trackId, float startTime)
+    {
+        var trackManager = timelineGrid.GetTrackManager();
+        var config = timelineGrid.GetConfig();
+        var trackRows = trackManager.GetTrackRows();
+
+
+        trackManager.EnsureRowsAtLeast(trackId + 1, config, timelineGrid.headerPrefab, timelineGrid.headersParent);
+
+
+        var clip = new VideoContent(
+            timelineGrid.VideoPrefab,
+            timelineGrid.barPrefab,
+            path,
+            config.gridCellHorizontalPixelCount,
+            trackRows[trackId],
+            startTime,
+            timelineGrid
+        );
+
+
+        var host = new GameObject($"VideoController_Import");
+        host.transform.SetParent(timelineGrid.transform, false);
+        var controller = VideoController.Create(host, timelineGrid.GetTimer(), clip, timelineGrid);
+
+
+        timelineGrid.GetVideoControllers().Add(controller);
+
+
+        StartCoroutine(RegisterVideoBarWhenReady(clip));
+
+
+        timelineGrid.EnsureWidthForTime(startTime + 0.1f);
+
+        return clip;
+    }
+
+    private ImageContent AddImageWithStartTimeAndDuration(string path, int trackId, float startTime, float duration)
+    {
+        var trackManager = timelineGrid.GetTrackManager();
+        var config = timelineGrid.GetConfig();
+        var trackRows = trackManager.GetTrackRows();
+
+
+        trackManager.EnsureRowsAtLeast(trackId + 1, config, timelineGrid.headerPrefab, timelineGrid.headersParent);
+
+
+        var clip = new ImageContent(
+            timelineGrid.barPrefab,
+            path,
+            config.gridCellHorizontalPixelCount,
+            trackRows[trackId],
+            startTime
+        );
+
+
+        clip.SetLength(duration);
+        timelineGrid.GetContentManager().SetImageLength(clip, duration);
+
+
+        var host = new GameObject($"ImageController_Import");
+        host.transform.SetParent(timelineGrid.transform, false);
+        var controller = ImageController.Create(host, timelineGrid.GetTimer(), clip, timelineGrid);
+
+
+        timelineGrid.GetImageControllers().Add(controller);
+
+
+        if (clip.BarRT)
+        {
+            timelineGrid.GetBarManager().RegisterBar(clip.BarRT, clip, isImage: true);
+        }
+
+
+        timelineGrid.EnsureWidthForTime(startTime + duration);
+
+        return clip;
+    }
+
+    private AudioContent AddAudioWithStartTime(string path, int trackId, float startTime)
+    {
+        var trackManager = timelineGrid.GetTrackManager();
+        var config = timelineGrid.GetConfig();
+        var trackRows = trackManager.GetTrackRows();
+
+
+        trackManager.EnsureRowsAtLeast(trackId + 1, config, timelineGrid.headerPrefab, timelineGrid.headersParent);
+
+
+        var clip = new AudioContent(
+            timelineGrid.barPrefab,
+            path,
+            config.gridCellHorizontalPixelCount,
+            trackRows[trackId],
+            startTime,
+            timelineGrid
+        );
+
+
+        var host = new GameObject($"AudioController_Import");
+        host.transform.SetParent(timelineGrid.transform, false);
+        var controller = AudioController.Create(host, timelineGrid.GetTimer(), clip, timelineGrid, path);
+
+
+        timelineGrid.GetAudioControllers().Add(controller);
+
+
+        if (clip.BarRT)
+        {
+            timelineGrid.GetBarManager().RegisterBar(clip.BarRT, clip, isImage: false);
+        }
+
+
+        timelineGrid.EnsureWidthForTime(startTime + 0.1f);
+
+        return clip;
+    }
+
+    private ModelContent AddModelWithStartTime(GameObject prefab, int trackId, float startTime, float duration, string animationName)
+    {
+        var trackManager = timelineGrid.GetTrackManager();
+        var config = timelineGrid.GetConfig();
+        var trackRows = trackManager.GetTrackRows();
+
+
+        trackManager.EnsureRowsAtLeast(trackId + 1, config, timelineGrid.headerPrefab, timelineGrid.headersParent);
+
+
+        var modelContent = new ModelContent(
+            prefab,
+            timelineGrid.barPrefab,
+            config.gridCellHorizontalPixelCount,
+            timelineGrid.contextMenuPrefab,
+            trackRows[trackId],
+            startTime,
+            duration
+        );
+
+
+        if (!string.IsNullOrEmpty(animationName))
+        {
+            modelContent.SetInitialAnimation(animationName);
+        }
+
+
+        var host = new GameObject($"ModelController_Import");
+        host.transform.SetParent(timelineGrid.transform, false);
+        var controller = ModelController.Create(host, timelineGrid.GetTimer(), true, modelContent, timelineGrid);
+
+
+        timelineGrid.modelControllerList.Add(controller);
+
+
+        if (modelContent.BarRT)
+        {
+            timelineGrid.GetBarManager().RegisterBar(modelContent.BarRT, modelContent, isImage: false);
+        }
+
+
+        timelineGrid.EnsureWidthForTime(startTime + duration);
+
+        return modelContent;
+    }
+
+    private IEnumerator RegisterVideoBarWhenReady(VideoContent clip)
+    {
+        while (clip == null || clip.BarRT == null)
+        {
+            yield return null;
+        }
+
+        yield return new WaitForEndOfFrame();
+
+        if (timelineGrid.scrollViewContent != null)
+        {
+            LayoutRebuilder.ForceRebuildLayoutImmediate(timelineGrid.scrollViewContent);
+        }
+
+        yield return null;
+
+        timelineGrid.GetBarManager().RegisterBar(clip.BarRT, clip, isImage: false);
+        timelineGrid.UpdateTimeRuler();
+    }
+
+    // ApplyWindowData metoduna bu debug kodunu ekle
     private void ApplyWindowData(Content content, XElement windowElement)
     {
+        // ================== TEST KODU BAŞLANGICI ==================
+        var windowManager = timelineGrid.GetWindowManager();
+
+        if (windowManager == null)
+        {
+            Debug.LogError("HATA! WindowManager bulunamadı!");
+            return;
+        }
+
+        if (!windowManager.WindowExistsFor(content))
+        {
+            Debug.LogError($"HATA! ApplyWindowData çağrıldığında '{content.GetType().Name}' için bir pencere HENÜZ YOK! Sorun bu.");
+            return; // Pencere yoksa devam etmenin anlamı yok.
+        }
+
+        RectTransform rootRT = windowManager.GetWindowRoot(content);
+        if (rootRT == null)
+        {
+            Debug.LogError($"HATA! Pencere var olarak gözüküyor ama RectTransform'u (rootRT) null! Pencere tam olarak oluşturulmamış. Sorun bu.");
+            return;
+        }
+
+        Debug.Log($"ApplyWindowData: '{content.GetType().Name}' için pencere bulundu. Ayarları yazmadan ÖNCEKİ mevcut pozisyonu: {rootRT.anchoredPosition}");
+        // =================== TEST KODU SONU =====================
+        // Debug.Log($"=== WINDOW DEBUG for {content.GetType().Name} ===");
+        //foreach (var attr in windowElement.Attributes())
+        //{
+        //    Debug.Log($"  {attr.Name} = '{attr.Value}'");
+        //}
+        //Debug.Log("=== WINDOW DEBUG END ===");
+
         float posX = GetFloatAttribute(windowElement, "posX", 0);
         float posY = GetFloatAttribute(windowElement, "posY", 0);
         float width = GetFloatAttribute(windowElement, "width", 100);
         float height = GetFloatAttribute(windowElement, "height", 100);
+
+        // Değerleri kontrol et
+        Debug.Log($"Final values - posX: {posX}, posY: {posY}, width: {width}, height: {height}");
 
         posX = Mathf.Clamp(posX, -2000f, 2000f);
         posY = Mathf.Clamp(posY, -2000f, 2000f);
@@ -544,12 +730,25 @@ public class TimelineXMLSerializer : MonoBehaviour
         float pivotX = Mathf.Clamp01(GetFloatAttribute(windowElement, "pivotX", 0.5f));
         float pivotY = Mathf.Clamp01(GetFloatAttribute(windowElement, "pivotY", 0.5f));
 
+        Debug.Log($"Setting anchors: min({anchorMinX}, {anchorMinY}), max({anchorMaxX}, {anchorMaxY}), pivot({pivotX}, {pivotY})");
+
         timelineGrid.SetWindowAnchors(content,
             new Vector2(anchorMinX, anchorMinY),
             new Vector2(anchorMaxX, anchorMaxY),
             new Vector2(pivotX, pivotY));
     }
 
+    private IEnumerator ApplyWindowDataWhenReady(Content content, XElement windowElement)
+    {
+        var windowManager = timelineGrid.GetWindowManager();
+
+        while (!windowManager.WindowExistsFor(content) || windowManager.GetWindowRoot(content) == null)
+        {
+            yield return null; 
+        }
+
+        ApplyWindowData(content, windowElement);
+    }
 
     // ==================== HELPER METHODS ====================
 
@@ -566,6 +765,7 @@ public class TimelineXMLSerializer : MonoBehaviour
     private float GetAnimationDuration(GameObject modelPrefab, string animationName)
     {
         if (modelPrefab == null || string.IsNullOrEmpty(animationName)) return 10f;
+
         Animator animator = modelPrefab.GetComponent<Animator>();
         if (animator != null && animator.runtimeAnimatorController != null)
         {
@@ -580,31 +780,37 @@ public class TimelineXMLSerializer : MonoBehaviour
         return 10f;
     }
 
-    private void SetLastModelAnimation(string animationName)
-    {
-        var modelControllers = timelineGrid.GetContentManager().GetModelControllers();
-        if (modelControllers.Count > 0)
-        {
-            var lastController = modelControllers[modelControllers.Count - 1];
-            lastController.getmc()?.SetInitialAnimation(animationName);
-        }
-    }
-
     private float GetFloatAttribute(XElement element, string name, float defaultValue)
     {
         var attr = element.Attribute(name);
         if (attr == null) return defaultValue;
 
-        string value = attr.Value.Replace(',', '.');
+        string value = attr.Value.Trim();
 
-        bool success = float.TryParse(value,
-            System.Globalization.NumberStyles.Float,
-            System.Globalization.CultureInfo.InvariantCulture,
-            out float result);
+        // Önce mevcut sistem locale'inde dene
+        if (float.TryParse(value, NumberStyles.Float, CultureInfo.CurrentCulture, out float result1))
+        {
+            Debug.Log($"Parsing {name}='{value}' = {result1:F3} (CurrentCulture: success)");
+            return result1;
+        }
 
-        Debug.Log($"Parsing {name}='{attr.Value}' -> '{value}' = {result:F3} (success: {success})");
+        // Sonra InvariantCulture ile dene
+        if (float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out float result2))
+        {
+            Debug.Log($"Parsing {name}='{value}' = {result2:F3} (InvariantCulture: success)");
+            return result2;
+        }
 
-        return success ? result : defaultValue;
+        // Son çare: virgülü noktaya çevir
+        string convertedValue = value.Replace(',', '.');
+        if (float.TryParse(convertedValue, NumberStyles.Float, CultureInfo.InvariantCulture, out float result3))
+        {
+            Debug.Log($"Parsing {name}='{value}' -> '{convertedValue}' = {result3:F3} (converted: success)");
+            return result3;
+        }
+
+        Debug.LogWarning($"Could not parse {name}='{value}', using default {defaultValue}");
+        return defaultValue;
     }
 
     private int GetIntAttribute(XElement element, string name, int defaultValue)
@@ -612,9 +818,7 @@ public class TimelineXMLSerializer : MonoBehaviour
         var attr = element.Attribute(name);
         if (attr == null) return defaultValue;
 
-        string value = attr.Value.Replace(',', '.');
-
-        return int.TryParse(value.Split('.')[0], out int result) ? result : defaultValue;
+        return int.TryParse(attr.Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out int result) ? result : defaultValue;
     }
 
     private bool GetBoolAttribute(XElement element, string name, bool defaultValue)

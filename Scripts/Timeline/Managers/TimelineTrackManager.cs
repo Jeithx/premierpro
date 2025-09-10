@@ -74,7 +74,7 @@ public class TimelineTrackManager : MonoBehaviour
                 //string trackType = timeline.GetCurrentTrackType();
                 int trackIndex = trackRows.Count - 1;
                 //char trackTypeFirst = trackType[0]; // abbreviate to first letter
-                string defaultName = $"T{trackIndex}";
+                string defaultName = $"T{trackRows.Count}";
                 header.Initialize(trackRows.Count - 1, timeline, defaultName);
                 trackHeaders.Add(header);
             }

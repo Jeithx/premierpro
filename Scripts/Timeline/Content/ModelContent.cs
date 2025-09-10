@@ -297,4 +297,13 @@ public class ModelContent : Content
     {
         return _initialAnimation;
     }
+
+
+    public void DestroyInstance()
+    {
+        if (_modelInstance != null)
+        {
+            Object.Destroy(_modelInstance);
+        }
+    }
 }

@@ -214,7 +214,6 @@ public class TimelineContentManager : MonoBehaviour
             Debug.LogWarning("Ses dosyası için önizleme alınamadı: " + path);
         }
     }
-
     public void ClearAll()
     {
         foreach (var vc in videoControllerList)
@@ -250,7 +249,13 @@ public class TimelineContentManager : MonoBehaviour
         audioControllerList.Clear();
 
         foreach (var mc in modelControllerList)
-            if (mc != null) Destroy(mc.gameObject);
+        {
+            if (mc != null)
+            {
+                mc.getmc()?.DestroyInstance();
+                Destroy(mc.gameObject);
+            }
+        }
         modelControllerList.Clear();
 
         imageLengths.Clear();

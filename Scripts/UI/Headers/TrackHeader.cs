@@ -123,9 +123,16 @@ public class TrackHeader : MonoBehaviour
         return false;
     }
 
+
     public void UpdateTrackIndex(int newIndex)
     {
         trackIndex = newIndex;
+
+      
+        if (trackType.StartsWith("T") && int.TryParse(trackType.Substring(1), out _))
+        {
+            SetTrackName($"T{newIndex + 1}");
+        }
     }
 
     public bool GetVisibility() => isVisible;
