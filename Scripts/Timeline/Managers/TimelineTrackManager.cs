@@ -227,24 +227,55 @@ public class TimelineTrackManager : MonoBehaviour
         return null;
     }
 
-    public void ClearTracks()
+    //public void ClearTracks()
+    //{
+    //    while (trackRows.Count > 1)
+    //    {
+    //        var row = trackRows[trackRows.Count - 1];
+    //        if (row != null) Destroy(row.gameObject);
+    //        trackRows.RemoveAt(trackRows.Count - 1);
+    //    }
+
+    //    trackLockedStates.Clear();
+    //    trackLockedStates.Add(false);
+
+    //    foreach (var header in trackHeaders)
+    //    {
+    //        if (header != null)
+    //            Destroy(header.gameObject);
+    //    }
+    //    trackHeaders.Clear();
+    //}
+
+    // ESKİ ClearTracks ve ResetTracks fonksiyonlarını silip BUNU EKLEYİN:
+
+    public void ClearAllTracks()
     {
-        while (trackRows.Count > 1)
+        // 1. Sahnedeki tüm row Game Object'lerini yok et
+        //    Not: foreach döngüsü en temiz yöntemdir.
+        foreach (var row in trackRows)
         {
-            var row = trackRows[trackRows.Count - 1];
-            if (row != null) Destroy(row.gameObject);
-            trackRows.RemoveAt(trackRows.Count - 1);
+            if (row != null)
+            {
+                Destroy(row.gameObject);
+            }
         }
 
-        trackLockedStates.Clear();
-        trackLockedStates.Add(false);
-
+        // 2. Sahnedeki tüm header Game Object'lerini yok et
         foreach (var header in trackHeaders)
         {
             if (header != null)
+            {
                 Destroy(header.gameObject);
+            }
         }
+
+        // 3. Hafızadaki tüm listeleri tamamen temizle
+        trackRows.Clear();
         trackHeaders.Clear();
+        trackLockedStates.Clear();
+
+        Debug.Log("[TrackManager] Tüm track'ler, header'lar ve dahili listeler tamamen temizlendi.");
     }
 
     public void DeleteTrack(int trackIndex)
@@ -347,6 +378,22 @@ public class TimelineTrackManager : MonoBehaviour
 
         Debug.Log($"Track {trackIndex} and all its content deleted successfully from TrackManager");
     }
+
+
+    //public void ResetTracks()
+    //{
+    //    // 1. Track'lerin görsel objelerini (row) tutan ana listeyi temizle.
+    //    trackRows.Clear();
+
+    //    // 2. O track'lere ait başlıkları (header) tutan listeyi temizle.
+    //    trackHeaders.Clear();
+
+    //    // 3. O track'lerin kilit durumlarını tutan listeyi temizle.
+    //    trackLockedStates.Clear();
+
+    //    Debug.Log("[TrackManager] Tüm dahili track listeleri (rows, headers, lockedStates) başarıyla sıfırlandı.");
+    //}
+
 
     public List<RectTransform> GetTrackRows() => trackRows;
     public List<bool> GetTrackLockedStates() => trackLockedStates;

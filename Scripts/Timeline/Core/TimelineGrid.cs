@@ -580,12 +580,18 @@ public class TimelineGrid : MonoBehaviour
         barManager.GetContentToBar().Clear();
         windowManager.ClearWindows();
 
-        trackManager.ClearTracks();
+        //trackManager.ClearTracks();
 
         if (rulerManager != null)
         {
             rulerManager.ClearEventMarkers();
         }
+
+        if (trackManager != null)
+        {
+            trackManager.ClearAllTracks();
+        }
+
 
         UpdateContentHeight();
         //UpdateRowCloseButtons();
